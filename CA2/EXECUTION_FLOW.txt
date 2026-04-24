@@ -1,0 +1,379 @@
+================================================================================
+                    DATA FLOW & EXECUTION CHAIN
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         LUNAR LANDER (MAIN TASK)                           │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+                                 TRAINING PHASE
+                                 ==============
+
+    [config/vanilla.yaml or d3qn.yaml]
+              ↓
+              ├─ env config (state_size=8, action_size=4)
+              ├─ agent config (hidden=[128,128], lr=0.0005, etc)
+              ├─ training config (n_episodes=1000, max_t=1000)
+              └─ output paths (models_dir, plots_dir, logs_dir, media_dir)
+              ↓
+    ┌─────────────────────────────────────────────────────────┐
+    │  train.py                                               │
+    │  ─────────────────────────────────────────────────────  │
+    │  ├─ load_config()        ← reads YAML                   │
+    │  ├─ set_seed()           ← reproducibility              │
+    │  ├─ get_device()         ← cuda/mps/cpu detection      │
+    │  └─ setup_logger()       ← logging setup                │
+    │                                                         │
+    │  MAIN LOOP (1000 episodes):                             │
+    │  ────────────────────────────                           │
+    │   for episode in range(1, 1001):                        │
+    │     ├─ env.reset(seed)   ← gymnasium LunarLander-v3    │
+    │     │                                                   │
+    │     │  EPISODE LOOP (max 1000 steps):                   │
+    │     │  ──────────────────────────────                   │
+    │     │   while not done:                                 │
+    │     │     ├─ agent.act(state, eps)                      │
+    │     │     │   │                                         │
+    │     │     │   └─→ [epsilon-greedy]                      │
+    │     │     │       ├─ if rand < eps: random action      │
+    │     │     │       └─ else: qnetwork_local(state).argmax()
+    │     │     │                                             │
+    │     │     ├─ env.step(action) ← transitions to next state
+    │     │     │   returns: (next_state, reward, terminated, │
+    │     │     │            truncated, info)                 │
+    │     │     │                                             │
+    │     │     ├─ agent.step(state, action, reward, next_state,
+    │     │     │             done)                           │
+    │     │     │   │                                         │
+    │     │     │   ├─ replay_buffer.add()  ← stores transition
+    │     │     │   │                                         │
+    │     │     │   └─ if step_count % update_every == 0:    │
+    │     │     │       │                                     │
+    │     │     │       └─ agent.learn(batch)                 │
+    │     │     │           │                                 │
+    │     │     │           ├─ batch = replay_buffer.sample()│
+    │     │     │           │   (states, actions, rewards,   │
+    │     │     │           │    next_states, dones)         │
+    │     │     │           │                                 │
+    │     │     │           ├─ [Compute Q targets]           │
+    │     │     │           │  if double_dqn:                │
+    │     │     │           │    next_actions =              │
+    │     │     │           │      qnetwork_local(next_states)
+    │     │     │           │                    .argmax()   │
+    │     │     │           │    q_targets_next =            │
+    │     │     │           │      qnetwork_target(next_states)
+    │     │     │           │                    .gather(actions)
+    │     │     │           │  else:                         │
+    │     │     │           │    q_targets_next =            │
+    │     │     │           │      qnetwork_target(next_states)
+    │     │     │           │                    .max()      │
+    │     │     │           │                                 │
+    │     │     │           │  q_targets = rewards +         │
+    │     │     │           │    gamma * q_targets_next *    │
+    │     │     │           │    (1 - dones)                 │
+    │     │     │           │                                 │
+    │     │     │           ├─ [Compute Q expected]          │
+    │     │     │           │  q_expected =                  │
+    │     │     │           │    qnetwork_local(states)      │
+    │     │     │           │                .gather(actions)│
+    │     │     │           │                                 │
+    │     │     │           ├─ loss = loss_fn(q_expected,    │
+    │     │     │           │                 q_targets)     │
+    │     │     │           │  (mse or huber)                │
+    │     │     │           │                                 │
+    │     │     │           ├─ optimizer.zero_grad()         │
+    │     │     │           ├─ loss.backward()               │
+    │     │     │           ├─ if grad_clip: clip_grad_norm()
+    │     │     │           ├─ optimizer.step()              │
+    │     │     │           │                                 │
+    │     │     │           └─ _soft_update()                │
+    │     │     │               [tau-weighted blend of       │
+    │     │     │                local → target networks]    │
+    │     │     │               return loss                  │
+    │     │     │                                             │
+    │     │     └─ accumulate: ep_reward, ep_losses          │
+    │     │                                                   │
+    │     ├─ decay epsilon: eps = max(eps_min, eps_decay * eps)
+    │     └─ log every 10 episodes                          │
+    │                                                         │
+    └─────────────────────────────────────────────────────────┘
+              ↓
+         [OUTPUTS]
+         ├─ models/vanilla_seed42_dqn.pth     ← saved weights
+         ├─ logs/vanilla_seed42_train.log     ← training log
+         ├─ logs/vanilla_seed42_metrics.npz   ← rewards & losses
+         └─ plots/vanilla_seed42_*.png        ← generated during train
+
+
+                              EVALUATION PHASE
+                              ================
+
+    [saved weights] + [config]
+              ↓
+    ┌─────────────────────────────────────────────────────────┐
+    │  evaluate.py                                            │
+    │  ─────────────────────────────────────────────────────  │
+    │  ├─ load_config()                                       │
+    │  ├─ agent.load(weights_path)  ← restore trained weights│
+    │  ├─ env = gym.make(..., render_mode="rgb_array")      │
+    │  │                                                     │
+    │  │  EVALUATION LOOP (100 episodes, greedy eps=0):     │
+    │  │  ─────────────────────────────────────────         │
+    │  │   for ep in range(100):                             │
+    │  │     ├─ env.reset(seed)                              │
+    │  │     │                                               │
+    │  │     │  EPISODE LOOP:                                │
+    │  │     │  ──────────────                               │
+    │  │     │   while not done:                             │
+    │  │     │     ├─ if ep==0 and record:                   │
+    │  │     │     │   frames.append(env.render())  ← GIF frames
+    │  │     │     │                                         │
+    │  │     │     └─ agent.act(state, eps=0.0)  ← GREEDY only
+    │  │     │        (no exploration, deterministic)        │
+    │  │     │                                               │
+    │  │     └─ accumulate: ep_reward, ep_steps             │
+    │  │                                                     │
+    │  └─ save_gif(frames, ...)  ← create GIF from first ep │
+    │                                                         │
+    └─────────────────────────────────────────────────────────┘
+              ↓
+         [OUTPUTS]
+         ├─ media/vanilla_seed42_eval.gif           ← agent demo
+         ├─ logs/vanilla_seed42_eval.npz            ← eval metrics
+         └─ [console] summary stats (mean, std, %, solved rate)
+
+
+                         PLOTTING & VISUALIZATION
+                         =======================
+
+    [metrics from training & eval]
+              ↓
+    ┌─────────────────────────────────────────────────────────┐
+    │  utils.py                                               │
+    │  ─────────────────────────────────────────────────────  │
+    │  ├─ plot_rewards(episode_rewards, out_path)            │
+    │  │   ├─ raw episode rewards (alpha=0.3)                │
+    │  │   ├─ 100-episode moving average                     │
+    │  │   ├─ solved line (reward=200)                       │
+    │  │   └─ save as PNG                                    │
+    │  │                                                      │
+    │  └─ plot_loss(episode_losses, out_path)                │
+    │      ├─ raw episode losses (alpha=0.3)                 │
+    │      ├─ 100-episode moving average                     │
+    │      └─ save as PNG                                    │
+    │                                                          │
+    └─────────────────────────────────────────────────────────┘
+              ↓
+         [OUTPUTS]
+         ├─ plots/vanilla_seed42_rewards.png
+         └─ plots/vanilla_seed42_loss.png
+
+
+================================================================================
+                            CHESS EXTENSION
+================================================================================
+
+                           EVALUATION PHASE
+                           ================
+
+    [Gemini API key from .env]
+              ↓
+    ┌─────────────────────────────────────────────────────────┐
+    │  chess_agents.py                                        │
+    │  ─────────────────────────────────────────────────────  │
+    │                                                          │
+    │  ┌─ RandomAgent ───────────────────────────────────┐   │
+    │  │  get_move(board) → random.choice(board.legal_moves)│
+    │  └──────────────────────────────────────────────────┘   │
+    │                                                          │
+    │  ┌─ LLMAgent ──────────────────────────────────────┐   │
+    │  │  get_move(board):                               │   │
+    │  │    ├─ legal_san_to_move = {move_san: move_obj}│   │
+    │  │    ├─ numbered = [(1, "Nf3"), (2, "e4"), ...]│   │
+    │  │    ├─ prompt = _build_prompt(numbered, fen)  │   │
+    │  │    │   "You are chess grandmaster..."         │   │
+    │  │    │   "Legal moves (pick by NUMBER):"        │   │
+    │  │    │   "  1. Nf3                              │   │
+    │  │    │    2. e4                                  │   │
+    │  │    │    ..."                                   │   │
+    │  │    │   "Respond with ONLY the number"         │   │
+    │  │    │                                            │   │
+    │  │    └─ for attempt in range(max_retries=3):    │   │
+    │  │        ├─ text = call_llm_api(prompt)         │   │
+    │  │        │   └─ [Gemini 2.5 Flash]              │   │
+    │  │        │       └─ time.sleep(4.0)  ← rate limit│
+    │  │        │                                        │   │
+    │  │        ├─ move = _parse_response(text, ...)   │   │
+    │  │        │   ├─ if text is pure digit: get by index
+    │  │        │   ├─ else regex search for \d+       │   │
+    │  │        │   ├─ fallback: exact SAN match       │   │
+    │  │        │   └─ return move or None             │   │
+    │  │        │                                        │   │
+    │  │        └─ if move found: return move          │   │
+    │  │          else: retry or fallback to random move
+    │  │                                                  │   │
+    │  └──────────────────────────────────────────────────┘   │
+    │                                                          │
+    └─────────────────────────────────────────────────────────┘
+              ↓
+    ┌─────────────────────────────────────────────────────────┐
+    │  chess_env.py                                           │
+    │  ─────────────────────────────────────────────────────  │
+    │  ├─ ChessMatch(white_agent, black_agent)               │
+    │  │   ├─ self.board = chess.Board()                     │
+    │  │   └─ self.history = []                              │
+    │  │                                                     │
+    │  └─ play():                                             │
+    │      while not board.is_game_over():                   │
+    │        ├─ current_agent = white_agent or black_agent   │
+    │        ├─ move = current_agent.get_move(board)         │
+    │        │   │                                           │
+    │        │   ├─ [if LLMAgent]                            │
+    │        │   │   ├─ call Gemini API                      │
+    │        │   │   ├─ parse response                       │
+    │        │   │   └─ return move or fallback to random    │
+    │        │   │                                           │
+    │        │   └─ [if RandomAgent]                         │
+    │        │       └─ return random legal move             │
+    │        │                                               │
+    │        ├─ board.push(move)  ← apply move to board     │
+    │        └─ history.append(move)                         │
+    │      return board.result()  ← "1-0", "0-1", or "1/2-1/2"
+    │                                                         │
+    └─────────────────────────────────────────────────────────┘
+              ↓
+    ┌─────────────────────────────────────────────────────────┐
+    │  evaluate_chess.py                                      │
+    │  ─────────────────────────────────────────────────────  │
+    │                                                          │
+    │  EVALUATION LOOP (50 games):                            │
+    │  ──────────────────────────────                         │
+    │   stats = {"win": 0, "draw": 0, "loss": 0}             │
+    │                                                          │
+    │   # Phase 1: LLM as White (25 games)                   │
+    │   for i in range(25):                                  │
+    │     ├─ match = ChessMatch(llm_agent, random_agent)     │
+    │     ├─ result = match.play()  ← runs game to completion
+    │     │                                                  │
+    │     ├─ match.save_pgn(results_dir / f"game_white_{i}.pgn")
+    │     │   ├─ create pgn_game with headers                │
+    │     │   ├─ add all moves from match.history            │
+    │     │   └─ write to file                               │
+    │     │                                                  │
+    │     └─ update stats based on result                    │
+    │        (if result=="1-0": stats["win"] += 1, etc)      │
+    │                                                          │
+    │   # Phase 2: LLM as Black (25 games)                   │
+    │   for i in range(25):                                  │
+    │     ├─ match = ChessMatch(random_agent, llm_agent)     │
+    │     ├─ result = match.play()                           │
+    │     ├─ match.save_pgn(results_dir / f"game_black_{i}.pgn")
+    │     └─ update stats (if result=="0-1": stats["win"] += 1)
+    │                                                          │
+    │   [Print summary]                                       │
+    │   ├─ Total Games: 50                                    │
+    │   ├─ LLM Wins: X (Y%)                                   │
+    │   ├─ LLM Losses: X (Y%)                                 │
+    │   └─ Draws: X (Y%)                                     │
+    │                                                          │
+    └─────────────────────────────────────────────────────────┘
+              ↓
+         [OUTPUTS]
+         ├─ outputs/media/chess_games/game_white_*.pgn   ← 25 games
+         ├─ outputs/media/chess_games/game_black_*.pgn   ← 25 games
+         └─ [console] stats table (wins, losses, draws)
+
+
+================================================================================
+                        MODEL ARCHITECTURE CHAIN
+================================================================================
+
+    [Input: state vector]
+              ↓
+    ┌─────────────────────────────────────────────────────────┐
+    │  model.py: QNetwork                                     │
+    │  ─────────────────────────────────────────────────────  │
+    │                                                          │
+    │  Input: state (batch_size, 8)  ← LunarLander obs       │
+    │    │                                                    │
+    │    ├─ TRUNK (shared backbone):                         │
+    │    │  ├─ Linear(8 → 128) + ReLU                        │
+    │    │  └─ Linear(128 → 128) + ReLU                      │
+    │    │      output: (batch_size, 128)                    │
+    │    │                                                    │
+    │    ├─ [if vanilla] HEAD:                               │
+    │    │  └─ Linear(128 → 4)  ← Q-values for 4 actions    │
+    │    │     output: (batch_size, 4)                       │
+    │    │                                                    │
+    │    └─ [if dueling] DUAL HEADS:                         │
+    │       ├─ VALUE_HEAD: Linear(128 → 1)                   │
+    │       │   output: V(s) = (batch_size, 1)               │
+    │       │                                                 │
+    │       └─ ADVANTAGE_HEAD: Linear(128 → 4)               │
+    │           output: A(s,a) = (batch_size, 4)             │
+    │                                                          │
+    │           Q(s,a) = V(s) + (A(s,a) - mean(A))          │
+    │                 = (batch_size, 4)                      │
+    │                                                          │
+    └─────────────────────────────────────────────────────────┘
+              ↓
+         Output: Q-values for each action
+         (batch_size, 4)
+
+
+================================================================================
+                          DATA DEPENDENCY SUMMARY
+================================================================================
+
+    gymnasium.LunarLander-v3 environment
+         ↓
+    ├─→ Train Loop (train.py)
+    │    ├─→ Agent (agent.py)
+    │    │    ├─→ Model (model.py) — forward pass for Q-values
+    │    │    ├─→ ReplayBuffer — stores (s, a, r, s', done)
+    │    │    └─→ Optimizer (Adam) — updates weights
+    │    │
+    │    └─→ Utils (utils.py)
+    │         ├─→ set_seed() — reproducibility
+    │         ├─→ get_device() — hardware detection
+    │         └─→ setup_logger() — logging
+    │
+    ├─→ Eval Loop (evaluate.py)
+    │    ├─→ Agent (agent.py) — loaded weights
+    │    ├─→ Model (model.py) — inference only
+    │    └─→ Utils (utils.py)
+    │         ├─→ save_gif() — GIF from frames
+    │         └─→ plot_rewards/loss() — visualizations
+    │
+    └─→ Config (vanilla.yaml or d3qn.yaml)
+         └─→ Hyperparameters for all components
+
+
+    python-chess library + Gemini API
+         ↓
+    ├─→ Chess Agents (chess_agents.py)
+    │    ├─→ RandomAgent — random.choice()
+    │    └─→ LLMAgent — call Gemini API + parse
+    │
+    ├─→ Chess Env (chess_env.py)
+    │    └─→ ChessMatch — orchestrates games
+    │
+    └─→ Chess Eval (evaluate_chess.py)
+         ├─→ ChessMatch — plays 50 games
+         └─→ PGN saving — stores game records
+
+
+================================================================================
+                              KEY HAND-OFFS
+================================================================================
+
+1. CONFIG → TRAIN: YAML loaded, all hyperparameters distributed to agent/env
+2. ENV → AGENT: (state, reward, done) tuple after each action
+3. AGENT → MODEL: state tensor, gets back Q-values
+4. EXPERIENCE → REPLAY_BUFFER → BATCH: sampled for learning
+5. BATCH → LEARN(): computes loss, updates weights
+6. WEIGHTS → EVALUATE: loaded for greedy play
+7. FRAMES → GIF: first episode renders saved to .gif file
+8. METRICS → PLOTS: rewards/losses plotted with moving averages
+9. LLM_RESPONSE → PARSER: raw text parsed to move
+10. MOVE → CHESS_ENV: applied to board, game state updated

@@ -1,0 +1,42 @@
+# Vanilla DQN baseline — matches the original run that produced
+# outputs/{models,plots,logs,media}/vanilla_seed42_*.
+env:
+  id: LunarLander-v3
+  state_size: 8
+  action_size: 4
+
+training:
+  n_episodes: 1000
+  max_t: 1000
+  seed: 42
+
+agent:
+  buffer_size: 100000
+  batch_size: 64
+  gamma: 0.99
+  tau: 0.001
+  lr: 0.0005
+  update_every: 4
+  hidden: [128, 128]
+  double: false
+  dueling: false
+  loss: mse
+  grad_clip: null
+
+epsilon:
+  start: 1.0
+  min: 0.01
+  decay: 0.995
+
+output:
+  models_dir: outputs/models
+  plots_dir: outputs/plots
+  media_dir: outputs/media
+  logs_dir: outputs/logs
+  model_name: dqn.pth
+  rewards_plot: rewards.png
+  loss_plot: loss.png
+  gif_name: eval.gif
+  log_name: train.log
+  metrics_name: metrics.npz
+  eval_name: eval.npz

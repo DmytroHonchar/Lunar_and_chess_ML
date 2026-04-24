@@ -1,0 +1,44 @@
+# Dueling Double DQN (D3QN) upgrade:
+#   T1  Huber loss + gradient clipping + larger hidden + lower eps_min
+#   T2  Double-DQN target (local selects, target evaluates)
+#   T3  Dueling network architecture (V + (A - mean(A)))
+env:
+  id: LunarLander-v3
+  state_size: 8
+  action_size: 4
+
+training:
+  n_episodes: 1000
+  max_t: 1000
+  seed: 42
+
+agent:
+  buffer_size: 100000
+  batch_size: 64
+  gamma: 0.99
+  tau: 0.001
+  lr: 0.0005
+  update_every: 4
+  hidden: [256, 256]
+  double: true
+  dueling: true
+  loss: huber
+  grad_clip: 1.0
+
+epsilon:
+  start: 1.0
+  min: 0.005
+  decay: 0.995
+
+output:
+  models_dir: outputs/models
+  plots_dir: outputs/plots
+  media_dir: outputs/media
+  logs_dir: outputs/logs
+  model_name: dqn.pth
+  rewards_plot: rewards.png
+  loss_plot: loss.png
+  gif_name: eval.gif
+  log_name: train.log
+  metrics_name: metrics.npz
+  eval_name: eval.npz

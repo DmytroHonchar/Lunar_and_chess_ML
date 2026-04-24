@@ -1,0 +1,10 @@
+[Event "LLM White vs Random"]
+[Site "?"]
+[Date "2026.04.24"]
+[Round "?"]
+[White "LLM_Master"]
+[Black "Random_Base"]
+[Result "1/2-1/2"]
+[Termination "native: INSUFFICIENT_MATERIAL"]
+
+1. d4 c5 2. h3 Qb6 3. Nf3 Nc6 4. dxc5 g6 5. Qxd7+ Kxd7 6. e4 Ke8 7. Bc4 Na5 8. Bb5+ Bd7 9. Bxd7+ Kxd7 10. e5 e6 11. O-O Nb3 12. Bf4 Kd8 13. Bg5+ Be7 14. cxb6 Nf6 15. Bxf6 Kd7 16. axb3 Bf8 17. Bxh8 Bg7 18. Bxg7 axb6 19. Rxa8 f6 20. exf6 h5 21. Ne5+ Kd6 22. Nc4+ Kd5 23. f3 b5 24. Nb6+ Kd4 25. Bh6 b4 26. Rh8 e5 27. Rf8 g5 28. g3 Ke3 29. Re1+ Kxf3 30. Nd2+ Kxg3 31. Rxe5 Kh4 32. Nf3+ Kxh3 33. Bxg5 h4 34. Bxh4 Kg4 35. Kh1 Kf4 36. Bg5+ Kg4 37. Nh2+ Kg3 38. Bf4+ Kf2 39. c4 bxc3 40. Re2+ Kxe2 41. bxc3 Kd3 42. Rd8+ Kxc3 43. Nd5+ Kd4 44. Rd7 b5 45. Rd6 Kc5 46. Rc6+ Kd4 47. Rc8 Ke4 48. Re8+ Kd3 49. Nb4+ Kd4 50. Nc6+ Kc5 51. Bd6+ Kxd6 52. Rd8+ Kc7 53. Rc8+ Kd6 54. Rd8+ Kxc6 55. Rg8 Kb6 56. Rg4 Kc6 57. f7 Kd5 58. Rg5+ Kd6 59. Rxb5 Kc7 60. Rd5 Kc6 61. Rd6+ Kb7 62. Rd7+ Ka6 63. Rd5 Kb6 64. Rd6+ Ka7 65. Rd7+ Ka6 66. Ra7+ Kb6 67. Ra3 Kc7 68. Ra4 Kd8 69. f8=B Kc7 70. Bd6+ Kxd6 71. Ra6+ Kd5 72. Rd6+ Kxd6 73. Kg2 Kd7 74. b4 Ke7 75. b5 Kd7 76. Kg3 Kd8 77. Kf4 Ke7 78. Kg5 Kf8 79. Kf5 Ke8 80. Kg5 Kf7 81. Kh6 Ke8 82. Kh5 Kd8 83. b6 Kd7 84. Kg5 Kc6 85. Kf5 Kd5 86. Nf1 Kc5 87. b7 Kd6 88. Kg5 Kc6 89. b8=R Kd7 90. Rd8+ Ke7 91. Re8+ Kd7 92. Re7+ Kd8 93. Rd7+ Ke8 94. Re7+ Kxe7 1/2-1/2
