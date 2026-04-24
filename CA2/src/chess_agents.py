@@ -13,11 +13,8 @@ from openai import OpenAI
 
 log = logging.getLogger("chess.agent")
 
-# ==============================================================================
-# GROQ API SETUP
-# ==============================================================================
+# --- Groq backend (kept for reference, swap in if needed) ---
 '''
-# code for api call groq
 load_dotenv()
 _GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
 if not _GROQ_API_KEY:
@@ -33,32 +30,27 @@ _API_CALL_DELAY_SEC = 3.5
 _last_call_ts: float = 0.0
 
 '''
-# ==============================================================================
-# LOCAL OLLAMA API SETUP
-# ==============================================================================
-# Point to your local Ollama server
-_LOCAL_URL = "http://localhost:11434/v1" 
+# --- Local Ollama backend ---
+_LOCAL_URL = "http://localhost:11434/v1"
 
-# Put the exact name of the model you downloaded (e.g., "llama3.1" or "qwen3.5:9b")
-_MODEL = "llama3.1" 
+# Must match a model pulled via `ollama pull` (e.g. "llama3.1", "qwen3.5:9b").
+_MODEL = "llama3.1"
 
-# Give your Mac time to load the model into RAM on the very first move
-_HTTP_TIMEOUT_SEC = 120.0 
+# Generous timeout — first call has to page the model into RAM.
+_HTTP_TIMEOUT_SEC = 120.0
 
 _CLIENT = OpenAI(
-    base_url=_LOCAL_URL, 
-    api_key="ollama", # The library requires a string, but Ollama ignores it
-    timeout=_HTTP_TIMEOUT_SEC, 
+    base_url=_LOCAL_URL,
+    api_key="ollama",  # Ollama ignores this, but the SDK requires a string.
+    timeout=_HTTP_TIMEOUT_SEC,
     max_retries=0
 )
 
-# ZERO DELAY: You have no rate limits locally! This makes it lightning fast.
-_API_CALL_DELAY_SEC = 0.0 
+# No rate limit locally.
+_API_CALL_DELAY_SEC = 0.0
 _last_call_ts: float = 0.0
 
-# ==============================================================================
-# STRICT COMPLIANCE PROMPTING (system + few-shot to clamp 8B-instant)
-# ==============================================================================
+# Strict system prompt + few-shot — small models will ramble otherwise.
 _SYSTEM_PROMPT = (
     "You are a chess move selector. You receive a numbered list of legal moves "
     "and MUST respond with exactly one integer from that list. "
@@ -80,10 +72,8 @@ _FEW_SHOT: list[dict] = [
 ]
 
 
-# ==============================================================================
-# API CALL (rate-limited, single-shot, strict messages)
-# ==============================================================================
 def call_llm_api(user_prompt: str) -> str:
+    """Chat completion with rate-limit backoff. Returns "" on hard failure."""
     global _last_call_ts
     max_retries = 5
 
@@ -136,9 +126,6 @@ def call_llm_api(user_prompt: str) -> str:
     return ""
 
 
-# ==============================================================================
-# AGENTS
-# ==============================================================================
 class BaseAgent:
     def __init__(self, name: str) -> None:
         self.name = name
@@ -234,24 +221,22 @@ class LLMAgent(BaseAgent):
             return mate
 
         random.shuffle(legal)
-        
-        # UPGRADE 1: Safe Moves Heuristic
-        # Captures/Checks are kept. For quiet moves, we ensure we don't just blindly step onto an attacked square.
+
+        # Keep captures/checks; for quiet moves drop squares the opponent attacks (avoids blunder hangs).
         opponent = not board.turn
         priority_moves = [m for m in legal if board.is_capture(m) or board.gives_check(m)]
         safe_quiet = [m for m in legal if not board.is_capture(m) and not board.gives_check(m) and not board.is_attacked_by(opponent, m.to_square)]
-        
-        # Fallback to all quiet moves if absolutely no "safe" quiet moves exist
+
+        # If nothing qualifies as safe, fall back to all quiets so the LLM still has options.
         quiet_moves = safe_quiet if safe_quiet else [m for m in legal if not board.is_capture(m) and not board.gives_check(m)]
-        
-        # UPGRADE 2: Ensure Diversity
-        # Take up to 5 priority moves, and fill the rest of the 8 slots with quiet moves
+
+        # Cap the menu at 8 moves (5 priority + 3 quiet) to keep the prompt tight and diverse.
         num_priority = min(5, len(priority_moves))
         num_quiet = min(8 - num_priority, len(quiet_moves))
-        
+
         curated_moves = priority_moves[:num_priority] + quiet_moves[:num_quiet]
-        
-        # Pad with remaining legal moves if we somehow didn't reach 8 (rare, but possible in sparse endgames)
+
+        # Sparse endgames: top up from whatever legal moves are left.
         if len(curated_moves) < min(8, len(legal)):
             remaining = [m for m in legal if m not in curated_moves]
             curated_moves += remaining[:8 - len(curated_moves)]

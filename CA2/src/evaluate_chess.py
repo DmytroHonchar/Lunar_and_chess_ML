@@ -1,4 +1,4 @@
-"""Run N chess games. Each game runs ONCE, always terminates, bounded API usage."""
+"""Run N LLM-vs-Random chess games with bounded API usage and a circuit breaker."""
 from __future__ import annotations
 
 import argparse
@@ -13,9 +13,7 @@ from visualize_chess import plot_results, pgn_to_gif
 
 log = logging.getLogger("chess.eval")
 
-# ==============================================================================
-# CIRCUIT BREAKER: stop evaluation if API is clearly dead
-# ==============================================================================
+# Bail out after this many back-to-back aborts — the API is almost certainly down.
 MAX_CONSECUTIVE_ABORTS = 3
 
 
@@ -65,9 +63,7 @@ def evaluate(n_games: int = 50, verbose: bool = False) -> dict:
     consecutive_aborts = 0
     stop_early = False
 
-    # ==========================================================================
-    # GAME EXECUTION LOOP (Wrapped in try/except for graceful manual exit)
-    # ==========================================================================
+    # Ctrl+C should still print the partial summary.
     try:
         for i in tqdm(range(white_games), desc="LLM as White"):
             r = run_one(llm, rnd, True, results_dir / f"game_white_{i}.pgn")
@@ -103,9 +99,6 @@ def evaluate(n_games: int = 50, verbose: bool = False) -> dict:
         print("\n\n⚠️ Evaluation interrupted manually by user (Ctrl+C).")
         print("Ending current game and generating partial summary...\n")
 
-    # ==========================================================================
-    # SUMMARY
-    # ==========================================================================
     completed = stats["win"] + stats["draw"] + stats["loss"]
     skipped = max(0, n_games - completed - stats["aborted"])
     pct = (lambda k: f"{stats[k] / completed * 100:.1f}%") if completed else (lambda k: "n/a")
@@ -127,9 +120,7 @@ def evaluate(n_games: int = 50, verbose: bool = False) -> dict:
         print(f"  {v:4d}  {k}")
     print("=" * 32)
 
-    # ==========================================================================
-    # VISUALIZATION GENERATION
-    # ==========================================================================
+    # Render W/D/L chart + pick a PGN for the sample GIF (prefer an LLM win).
     print("\nGenerating visualizations...")
     try:
         plot_results(stats, results_dir / "results.png")

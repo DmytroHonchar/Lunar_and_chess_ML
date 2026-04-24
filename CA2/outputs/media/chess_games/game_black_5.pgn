@@ -1,0 +1,10 @@
+[Event "LLM Black vs Random"]
+[Site "?"]
+[Date "2026.04.24"]
+[Round "?"]
+[White "Random_Base"]
+[Black "LLM_Master"]
+[Result "1/2-1/2"]
+[Termination "max_moves=200 reached"]
+
+1. Nc3 Nf6 2. b4 c6 3. Ne4 e6 4. h4 Nxe4 5. a4 Bxb4 6. f4 Nxd2 7. h5 Nb1+ 8. c3 h6 9. Ra3 Nxc3 10. Qd2 Bxa3 11. g4 O-O 12. Qd6 Nxe2 13. Kd1 Qb6 14. Qd3 Qxg1 15. Qc2 d5 16. Kxe2 Qe3+ 17. Kd1 Bxc1 18. a5 Qxf4 19. Qc3 Qa4+ 20. Ke2 Qc2+ 21. Qxc2 Bf4 22. Ke1 d4 23. Rh4 Bd2+ 24. Kf2 Rd8 25. a6 Nxa6 26. Qf5 exf5 27. Rh2 fxg4 28. Rh1 Be3+ 29. Ke1 Be6 30. Bh3 Bc4 31. Rg1 Bxg1 32. Kd1 gxh3 33. Kc2 c5 34. Kd1 Rd5 35. Ke1 Rxh5 36. Kd1 Rd5 37. Kc1 Nb4 38. Kb1 b5 39. Kc1 Nc6 40. Kb1 Rd7 41. Kc2 Rad8 42. Kd1 Rc8 43. Kd2 Re7 44. Kd1 Re1+ 45. Kd2 Rd1+ 46. Kxd1 Be2+ 47. Kc2 Bd1+ 48. Kb2 g6 49. Ka1 Nd8 50. Kb2 b4 51. Kb1 c4 52. Kb2 Ra8 53. Kc1 b3 54. Kxd1 Nc6 55. Ke1 Bf2+ 56. Kf1 f5 57. Kxf2 a5 58. Kf1 g5 59. Kf2 g4 60. Kg1 Rf8 61. Kf1 f4 62. Kg1 Rd8 63. Kf2 g3+ 64. Ke1 Re8+ 65. Kd2 Re2+ 66. Kc1 Ne7 67. Kb1 Nc6 68. Ka1 Ne5 69. Kb1 Re1+ 70. Kb2 Kf8 71. Ka3 c3 72. Ka4 Ra1+ 73. Kb5 Ng4 74. Ka6 Nf6 75. Kb5 Ke8 76. Kb6 Nd5+ 77. Ka7 Kd8 78. Ka8 Nb6+ 79. Kb8 Nd7+ 80. Ka8 Nb6+ 81. Kb7 Ke7 82. Kb8 Nd7+ 83. Ka7 Kf6 84. Ka6 Ke5 85. Kb5 Ke6 86. Kc4 Ne5+ 87. Kc5 Nd7+ 88. Kxd4 Rb1 89. Kc4 Ne5+ 90. Kxc3 Kf6 91. Kd4 Nc6+ 92. Kc5 Kf5 93. Kxc6 a4 94. Kb7 Ke4 95. Ka6 Kd4 96. Kb7 Ke4 97. Kb6 Kf3 98. Kc5 Rc1+ 99. Kb4 Rc4+ 100. Ka5 Rc5+ 1/2-1/2

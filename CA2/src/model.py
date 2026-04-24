@@ -1,8 +1,4 @@
-"""QNetwork: MLP mapping 8-dim LunarLander state to 4 Q-values.
-
-Supports both the vanilla head and the Dueling architecture
-(Wang et al., 2016) where Q(s,a) = V(s) + (A(s,a) - mean_a A(s,a)).
-"""
+"""QNetwork: MLP from state -> Q-values. Supports dueling head (Wang 2016)."""
 from __future__ import annotations
 
 from typing import Sequence
@@ -42,7 +38,8 @@ class QNetwork(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         h = self.trunk(x)
         if self.dueling:
-            v = self.value_head(h)                         # [B, 1]
-            a = self.advantage_head(h)                     # [B, action_size]
-            return v + (a - a.mean(dim=1, keepdim=True))   # identifiable form
+            v = self.value_head(h)
+            a = self.advantage_head(h)
+            # Subtract mean advantage so V/A are identifiable (Wang 2016, eq. 9).
+            return v + (a - a.mean(dim=1, keepdim=True))
         return self.head(h)

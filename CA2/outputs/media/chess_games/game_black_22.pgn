@@ -1,0 +1,10 @@
+[Event "LLM Black vs Random"]
+[Site "?"]
+[Date "2026.04.24"]
+[Round "?"]
+[White "Random_Base"]
+[Black "LLM_Master"]
+[Result "1/2-1/2"]
+[Termination "native: THREEFOLD_REPETITION"]
+
+1. Nc3 e5 2. f4 exf4 3. Nf3 Nf6 4. Ne5 d6 5. Nd5 Nxd5 6. g3 dxe5 7. Bh3 e4 8. Be6 Bxe6 9. gxf4 Nxf4 10. h3 Qxd2+ 11. Qxd2 Nxe2 12. Qa5 Bxh3 13. Kxe2 Bg4+ 14. Kd2 f6 15. Qxc7 Bb4+ 16. Ke3 O-O 17. Qc5 Be6 18. Qb6 Bc5+ 19. Kd2 Bxa2 20. Ke2 Bxb6 21. b3 f5 22. Bd2 a6 23. Rh6 Rd8 24. Rg1 Bxg1 25. Rxa6 Rxd2+ 26. Ke1 Rxa6 27. b4 Re2+ 28. Kf1 e3 29. c3 Rf2+ 30. Ke1 Rf1+ 31. Kxf1 Ra7 32. Kxg1 Ra8 33. Kh1 Bd5+ 34. Kg1 Kf7 35. c4 Bxc4 36. b5 Ke6 37. Kh2 Bd5 38. b6 Bc6 39. Kg3 f4+ 40. Kg4 Ke5 41. Kh4 Kf6 42. Kg4 h5+ 43. Kh3 Kf5 44. Kh4 g5+ 45. Kxh5 Be8+ 46. Kh6 f3 47. Kh7 Bg6+ 48. Kg7 Kg4 49. Kxg6 Ra6 50. Kf6 Nd7+ 51. Ke6 Nf8+ 52. Kd5 Rxb6 53. Kd4 Rd6+ 54. Ke4 Re6+ 55. Kd5 Rd6+ 56. Ke5 Nd7+ 57. Ke4 Nf6+ 58. Ke5 Nd7+ 59. Ke4 Re6+ 60. Kd3 b5 61. Kd4 Re4+ 62. Kc3 Nf6 63. Kc2 Re7 64. Kb3 Re4 65. Kb2 Rb4+ 66. Ka1 Ra4+ 67. Kb1 Rb4+ 68. Ka1 Ra4+ 69. Kb2 Rb4+ 1/2-1/2

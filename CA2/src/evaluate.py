@@ -1,10 +1,5 @@
-"""Greedy (epsilon=0) evaluation of a trained DQN agent.
+"""Greedy (eps=0) eval for a trained DQN. Dumps reward stats + a GIF of episode 0.
 
-Runs --episodes episodes, prints mean/std/min/max and %-solved/leaderboard bands,
-saves per-episode rewards to outputs/logs/{tag}_eval.npz, and (by default)
-records a GIF of the first episode.
-
-Example:
     python src/evaluate.py --config configs/d3qn.yaml --tag d3qn_seed42 --episodes 100
 """
 from __future__ import annotations

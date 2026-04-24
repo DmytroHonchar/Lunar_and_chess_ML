@@ -1,6 +1,5 @@
-"""DQN LunarLander-v3 training.
+"""Train DQN on LunarLander-v3. Pass --tag to keep runs from overwriting each other.
 
-Use --tag to avoid clobbering other runs:
     python src/train.py --config configs/vanilla.yaml --seed 42  --tag vanilla_seed42
     python src/train.py --config configs/d3qn.yaml    --seed 123 --tag d3qn_seed123
 """
@@ -11,7 +10,7 @@ import sys
 from collections import deque
 from pathlib import Path
 
-# Allow running as `python src/train.py`.
+# So `python src/train.py` works without installing the package.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import gymnasium as gym
@@ -121,7 +120,6 @@ def main() -> None:
         recent_rewards.append(ep_reward)
         episode_losses.append(float(np.mean(ep_losses)) if ep_losses else 0.0)
 
-        # Per-episode epsilon decay, floored at eps_min.
         eps = max(eps_min, eps_decay * eps)
 
         if episode % 10 == 0 or episode == 1:

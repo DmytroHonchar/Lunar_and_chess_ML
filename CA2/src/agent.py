@@ -1,11 +1,4 @@
-"""DQN agent with configurable upgrades.
-
-Supports:
-    double    : Double-DQN target (local selects, target evaluates).
-    dueling   : Dueling QNetwork architecture.
-    loss      : "mse" or "huber" (SmoothL1).
-    grad_clip : optional global grad-norm clipping.
-"""
+"""DQN agent. Toggles: double, dueling, loss (mse/huber), grad_clip."""
 from __future__ import annotations
 
 import random
@@ -26,8 +19,7 @@ _LOSS_FNS = {
     "huber": F.smooth_l1_loss,
 }
 
-# Map pre-upgrade checkpoint keys (single nn.Sequential `net`) to the new
-# trunk + head layout so legacy vanilla weights still load.
+# Remap old `net.*` keys onto the trunk+head layout so old vanilla checkpoints still load.
 _LEGACY_REMAP = {
     "net.0.weight": "trunk.0.weight",
     "net.0.bias":   "trunk.0.bias",
@@ -116,7 +108,7 @@ class DQNAgent:
         self._rng = random.Random(seed)
 
     def step(self, state, action: int, reward: float, next_state, done: bool) -> float | None:
-        """Store transition; learn every `update_every` steps. Returns loss if a learn step occurred."""
+        """Push transition; learn every `update_every` steps. Returns loss on learn steps, else None."""
         self.memory.add(state, action, reward, next_state, done)
         self._t_step = (self._t_step + 1) % self.update_every
         if self._t_step == 0 and len(self.memory) >= self.batch_size:
@@ -125,7 +117,7 @@ class DQNAgent:
         return None
 
     def act(self, state: np.ndarray, eps: float = 0.0) -> int:
-        """Epsilon-greedy action selection."""
+        """Epsilon-greedy over local Q-net."""
         if self._rng.random() < eps:
             return self._rng.randrange(self.action_size)
         state_t = torch.from_numpy(np.asarray(state, dtype=np.float32)).unsqueeze(0).to(self.device)
@@ -140,7 +132,7 @@ class DQNAgent:
 
         with torch.no_grad():
             if self.double:
-                # Local net selects the argmax action; target net evaluates its Q-value.
+                # Double DQN: local picks the action, target scores it. Reduces max-bias.
                 next_actions = self.qnetwork_local(next_states).argmax(dim=1, keepdim=True)
                 q_targets_next = self.qnetwork_target(next_states).gather(1, next_actions)
             else:

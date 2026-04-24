@@ -1,4 +1,4 @@
-"""Plotting, GIF, seeding, config, device helpers."""
+"""Shared helpers: config, seeding, device pick, logging, plots, GIFs."""
 from __future__ import annotations
 
 import logging

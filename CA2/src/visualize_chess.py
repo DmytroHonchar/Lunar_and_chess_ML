@@ -1,4 +1,4 @@
-"""Post-evaluation visualization: W/D/L bar chart + sample-game GIF."""
+"""W/D/L bar chart + PGN-to-GIF renderer."""
 from __future__ import annotations
 
 import io
@@ -8,10 +8,8 @@ from pathlib import Path
 log = logging.getLogger("chess.visualize")
 
 
-# ==============================================================================
-# RESULTS CHART (matplotlib required)
-# ==============================================================================
 def plot_results(stats: dict, out_path: str | Path) -> None:
+    """Bar chart of W/D/L/Aborted counts. Needs matplotlib."""
     import matplotlib.pyplot as plt
 
     labels = ["Wins", "Draws", "Losses", "Aborted"]
@@ -36,11 +34,9 @@ def plot_results(stats: dict, out_path: str | Path) -> None:
     print(f"Saved results chart to {out_path}")
 
 
-# ==============================================================================
-# PGN -> ANIMATED GIF (chess + cairosvg + Pillow required)
-# ==============================================================================
 def pgn_to_gif(pgn_path: str | Path, out_path: str | Path,
                duration: float = 0.8, size: int = 400) -> None:
+    """Render a PGN as an animated GIF. Needs cairosvg + Pillow."""
     import chess.pgn
     import chess.svg
     import cairosvg
@@ -66,6 +62,7 @@ def pgn_to_gif(pgn_path: str | Path, out_path: str | Path,
         png_data = cairosvg.svg2png(bytestring=svg_data.encode("utf-8"))
         images.append(Image.open(io.BytesIO(png_data)))
 
+    # Hold the final frame so viewers can see the end state before it loops.
     for _ in range(4):
         images.append(images[-1])
 

@@ -1,0 +1,10 @@
+[Event "LLM Black vs Random"]
+[Site "?"]
+[Date "2026.04.24"]
+[Round "?"]
+[White "Random_Base"]
+[Black "LLM_Master"]
+[Result "0-1"]
+[Termination "native: CHECKMATE"]
+
+1. e4 Nf6 2. Bc4 Nxe4 3. Bd5 e5 4. Be6 dxe6 5. Ne2 Qh4 6. a4 Qxf2# 0-1
