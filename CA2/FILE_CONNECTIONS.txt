@@ -238,7 +238,7 @@ EXECUTION ENTRY POINTS (What you RUN):
    $ python src/evaluate_chess.py --games 50
 
 4. (OPTIONAL) CONVERT REPORTS TO PDF:
-   $ pandoc outputs/COMP532_Assignment2_Report.md -o report.pdf
+   $ pandoc REPORT.md -o report.pdf
 
 
 ════════════════════════════════════════════════════════════════════════════════
